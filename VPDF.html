@@ -742,6 +742,7 @@ body.tool-editText .text-hit:hover { background: rgba(239,91,63,.09); border-col
   touch-action: none;
 }
 .obj.has-cursor { cursor: move; }
+.obj.is-text-range { cursor: text; }
 .obj-text {
   font-family: var(--font-ui);
   white-space: pre;
@@ -803,6 +804,24 @@ body.tool-highlight .page-wrap, body.tool-whiteout .page-wrap { cursor: crosshai
   font-size: 9px; padding: 3px 6px; border-radius: 4px;
   white-space: nowrap; pointer-events: none;
 }
+.text-sel {
+  position: absolute;
+  background: rgba(239,91,63,.26);
+  box-shadow: 0 0 0 1px rgba(239,91,63,.35) inset;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.text-sel-tag {
+  position: absolute;
+  transform: translateY(-100%);
+  background: var(--brand-deep); color: #fff;
+  font-size: 9px; font-weight: 600; letter-spacing: .01em;
+  padding: 3px 6px; border-radius: 4px;
+  white-space: nowrap; pointer-events: none;
+  margin-top: -5px;
+}
+body.is-selecting-text, body.is-selecting-text * { cursor: text !important; }
+.obj-text .text-content span { white-space: pre; }
 .inline-edit-cover {
   position: absolute;
   z-index: 13;
@@ -1276,8 +1295,8 @@ kbd {
       <div class="drop-card" id="dropZone">
         <div class="drop-icon"><span data-icon="upload-cloud"></span></div>
         <div class="drop-copy">
-          <strong> PDF 拖入界面</strong>
-          <span>或从电脑中选择文件 · 最大 100 MB</span>
+          <strong>把 PDF 拖入界面</strong>
+          <span>或从电脑中选取文件 · 最大 100 MB</span>
         </div>
         <button class="btn btn-primary" id="openFileBtn" type="button">选择 PDF<span data-icon="arrow-up-right"></span></button>
       </div>
@@ -1470,7 +1489,7 @@ kbd {
         </div>
       </div>
 
-      <div class="stage-hint" id="stageHint"><span data-icon="cursor-click"></span><span id="stageHintText">单击原文字即可直接修改 · 双击文字框重新编辑</span></div>
+      <div class="stage-hint" id="stageHint"><span data-icon="cursor-click"></span><span id="stageHintText">在文字上拖动可选中部分文字 · 选中后可单独改色或删除 · 双击整行编辑</span></div>
       <div class="tool-cursor-label" id="toolCursorLabel" hidden></div>
     </main>
 
@@ -1784,11 +1803,13 @@ kbd {
         <div class="help-item"><span>撤销</span><div><kbd>Ctrl</kbd><kbd>Z</kbd></div></div>
         <div class="help-item"><span>重做</span><div><kbd>Ctrl</kbd><kbd>Y</kbd></div></div>
         <div class="help-item"><span>复制对象</span><div><kbd>Ctrl</kbd><kbd>D</kbd></div></div>
-        <div class="help-item"><span>删除对象</span><div><kbd>Delete</kbd></div></div>
+        <div class="help-item"><span>选中部分文字</span><div><kbd>在文字上拖动</kbd></div></div>
+        <div class="help-item"><span>删除对象 / 选中文字</span><div><kbd>Delete</kbd></div></div>
+        <div class="help-item"><span>移动原文字对象</span><div><kbd>Alt</kbd><kbd>拖动</kbd></div></div>
         <div class="help-item"><span>取消选择 / 退出编辑</span><div><kbd>Esc</kbd></div></div>
         <div class="help-item"><span>上一页 / 下一页</span><div><kbd>PageUp</kbd><kbd>PageDown</kbd></div></div>
       </div>
-      <div class="help-note"><span data-icon="info"></span><p><b>关于修改原文字：</b>编辑器会读取 PDF 中的文字位置，并在原位置覆盖重绘。如果原文字下有复杂背景，覆盖区域可能与底色略有差异。此时可以用「覆盖」工具先处理背景，或降低要求。</p></div>
+      <div class="help-note"><span data-icon="info"></span><p><b>关于修改原文字：</b>编辑器会读取 PDF 中的文字位置，并在原位置覆盖重绘。在文字上拖动可以只选中其中几个字：此时改颜色只作用于选中的字，按 <b>Delete</b> 只删除选中的字。双击可以编辑整行。如果原文字下有复杂背景，覆盖区域可能与底色略有差异。</p></div>
       <div class="help-note warm"><span data-icon="shield"></span><p><b>隐私说明：</b>PDF 解析、页面渲染和最终导出全部在浏览器内存中完成。除了加载本文件自身，编辑器不会发起任何网络请求。</p></div>
     </div>
     <footer class="modal-foot"><span class="help-foot-hint">按 <kbd>Esc</kbd> 关闭</span><button class="btn btn-primary" data-close="help">知道了</button></footer>
@@ -1970,8 +1991,8 @@ const ICON_PATHS = {
   const SHAPE_SWATCHES = ['#ef5b3f', '#f2c14e', '#1f8a5b', '#2f6fb0', '#1b1f27', '#ffffff'];
 
   const TOOL_HINTS = {
-    select: '单击原文字即可直接修改 · 双击文字框重新编辑',
-    editText: '点击页面上的任意文字，直接改写内容',
+    select: '在文字上拖动可选中部分文字 · 选中后可单独改色或删除 · 双击整行编辑',
+    editText: '单击文字直接改写 · 在文字上拖动可选中部分文字单独改色',
     text: '点击页面任意位置，添加一个文字框',
     image: '选择图片后，会插入到当前页面',
     shape: '在页面上拖拽，绘制一个形状',
@@ -2049,6 +2070,7 @@ const ICON_PATHS = {
     shapeKind: 'rect',
     selectedId: null,
     editingId: null,
+    textRange: null,
     history: [],
     hIndex: -1,
     historyTimer: null,
@@ -2118,6 +2140,12 @@ const ICON_PATHS = {
   }
   function rgbToHex(r, g, b) {
     return '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  }
+  function normalizeHexColor(value) {
+    const s = String(value || '').trim();
+    if (/^#[0-9a-f]{3}$/i.test(s)) return ('#' + s.slice(1).split('').map((c) => c + c).join('')).toLowerCase();
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+    return s;
   }
   function fontCss(obj) {
     const stack = FONT_STACKS[obj.fontFamily] || FONT_STACKS.helvetica;
@@ -2505,6 +2533,7 @@ const ICON_PATHS = {
     state.pageIndex = 0;
     state.selectedId = null;
     state.editingId = null;
+    state.textRange = null;
     state.dirty = false;
     state.hasExported = false;
     state.fitMode = true;
@@ -2971,7 +3000,12 @@ const ICON_PATHS = {
     if (!state.pdfDoc || state.pageIndex !== pageIndex || myToken !== state.textHitToken || (token && token !== state.renderToken)) return;
     if (state.tool !== 'select' && state.tool !== 'editText') return;
     const frag = document.createDocumentFragment();
+    // 已经转换成可编辑对象的原文字行不再生成热区，避免重复创建同一个文字对象。
+    const converted = pageObjects().filter((obj) => obj.type === 'text' && obj.source);
     lines.forEach((line, idx) => {
+      const done = converted.some((obj) => obj.originalText === line.text
+        && Math.abs(obj.x - line.x) < 1.5 && Math.abs(obj.y - line.y) < 1.5);
+      if (done) return;
       const el = document.createElement('div');
       el.className = 'text-hit';
       el.style.left = `${line.x * state.scale}px`;
@@ -2979,11 +3013,16 @@ const ICON_PATHS = {
       el.style.width = `${Math.max(3, line.w) * state.scale}px`;
       el.style.height = `${Math.max(3, line.h) * state.scale}px`;
       el.dataset.line = String(idx);
-      el.title = '单击修改文字';
+      el.title = '拖动选中部分文字 · 双击整行编辑';
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (e.button !== 0) return;
+        startSourceLineSelection(e, line);
+      });
+      el.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         editSourceLine(line);
       });
       frag.appendChild(el);
@@ -3379,12 +3418,24 @@ const ICON_PATHS = {
 
   async function editSourceLine(line) {
     if (state.loading) return;
+    finishEditing(true);
+    if (state.editingId) return;
+    const obj = await buildSourceTextObject(line);
+    if (!obj) return;
+    startEditingText(obj.id, { isNew: false });
+    updateStageHintForEditing();
+  }
+
+  async function buildSourceTextObject(line) {
+    if (state.loading) return null;
+    const existing = findSourceObjectForLine(line);
+    if (existing) { selectObject(existing.id); return existing; }
     const request = ++state.editRequest;
     const pageIndex = state.pageIndex;
     const guess = await inferSourceTextStyle(line);
-    if (request !== state.editRequest || state.pageIndex !== pageIndex || !state.pdfDoc) return;
-    finishEditing(true);
-    if (state.editingId) return;
+    if (request !== state.editRequest || state.pageIndex !== pageIndex || !state.pdfDoc) return null;
+    const again = findSourceObjectForLine(line);
+    if (again) { selectObject(again.id); return again; }
     const bg = sampleBackgroundFor(line);
     const inferredColor = sampleTextColor(line, bg);
     const obj = {
@@ -3393,6 +3444,7 @@ const ICON_PATHS = {
       source: true,
       originalText: line.text,
       text: line.text,
+      runs: [],
       x: line.x,
       y: line.y,
       w: line.w,
@@ -3419,10 +3471,13 @@ const ICON_PATHS = {
     measureTextObject(obj);
     pageObjects().push(obj);
     state.selectedId = obj.id;
+    state.textRange = null;
     renderObjectLayer();
-    updateSelectionUi();
-    startEditingText(obj.id, { isNew: false });
-    updateStageHintForEditing();
+    renderSelection();
+    updateSelectionUi(obj);
+    renderTextHits();
+    dom.inspector.classList.add('is-open');
+    return obj;
   }
 
   function measureTextObject(obj) {
@@ -3497,6 +3552,347 @@ const ICON_PATHS = {
     return String(obj.text || '').split('\n');
   }
 
+  /* ────────────────────────  Partial text selection / color runs  ──────────────────────── */
+  // runs: [{ s, e, color }]，记录一行文字里某些字符的独立颜色；s/e 是 obj.text 的字符下标。
+  // 选中范围 state.textRange = { objId, a, b } 也使用同一套下标（半开区间 [a, b)）。
+  const textLayoutCache = new WeakMap();
+
+  function isRangeSelectable(obj) {
+    if (!obj || obj.type !== 'text' || !obj.source) return false;
+    if (String(obj.text || '').indexOf('\n') !== -1) return false;
+    // 只有单行显示的文字才用字符下标做选区；发生换行时退回整行对象操作。
+    return textDisplayLines(obj).length === 1;
+  }
+
+  function findSourceObjectForLine(line) {
+    return pageObjects().find((obj) => obj.type === 'text' && !!obj.source
+      && obj.originalText === line.text
+      && Math.abs(obj.x - line.x) < 1.5
+      && Math.abs(obj.y - line.y) < 1.5) || null;
+  }
+
+  function textLayoutMetrics(obj) {
+    const lines = textDisplayLines(obj).map((line) => String(line));
+    const font = fontCss(obj);
+    const key = `${font}|${obj.lineHeight || 1.18}|${obj.align || 'left'}|${lines.join('\n')}`;
+    const cached = textLayoutCache.get(obj);
+    if (cached && cached.key === key) return cached;
+    const ctx = ensureMeasure();
+    ctx.font = font;
+    const starts = [];
+    const widths = [];
+    let offset = 0;
+    for (const line of lines) {
+      starts.push(offset);
+      const cum = [0];
+      for (let i = 1; i <= line.length; i++) cum.push(ctx.measureText(line.slice(0, i)).width);
+      widths.push(cum);
+      offset += line.length + 1;
+    }
+    const metrics = { key, lines, starts, widths, lineHeight: Math.max(1, obj.fontSize * (obj.lineHeight || 1.18)) };
+    textLayoutCache.set(obj, metrics);
+    return metrics;
+  }
+
+  function charIndexFromPoint(obj, px, py) {
+    const m = textLayoutMetrics(obj);
+    const li = clamp(Math.floor((py - obj.y) / m.lineHeight), 0, m.lines.length - 1);
+    const line = m.lines[li];
+    const width = m.widths[li][line.length] || 0;
+    let relX = px - obj.x;
+    if (obj.align === 'center') relX -= (obj.w - width) / 2;
+    else if (obj.align === 'right') relX -= obj.w - width;
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i <= line.length; i++) {
+      const d = Math.abs(m.widths[li][i] - relX);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return m.starts[li] + best;
+  }
+
+  function rangeRects(obj, a, b) {
+    const m = textLayoutMetrics(obj);
+    const total = m.lines.join('\n').length;
+    const from = clamp(Math.min(a, b), 0, total);
+    const to = clamp(Math.max(a, b), 0, total);
+    const rects = [];
+    for (let li = 0; li < m.lines.length; li++) {
+      const line = m.lines[li];
+      const start = m.starts[li], end = start + line.length;
+      const s = Math.max(from, start), e = Math.min(to, end);
+      if (e <= s) continue;
+      const width = m.widths[li][line.length] || 0;
+      let baseX = obj.x;
+      if (obj.align === 'center') baseX += (obj.w - width) / 2;
+      else if (obj.align === 'right') baseX += obj.w - width;
+      rects.push({
+        x: baseX + m.widths[li][s - start],
+        y: obj.y + li * m.lineHeight + (m.lineHeight - obj.fontSize) / 2,
+        w: Math.max(1, m.widths[li][e - start] - m.widths[li][s - start]),
+        h: obj.fontSize * 1.16
+      });
+    }
+    return rects;
+  }
+
+  function colorFromRuns(runs, index) {
+    for (const r of (runs || [])) if (index >= r.s && index < r.e) return normalizeHexColor(r.color);
+    return null;
+  }
+
+  function runsToCharColors(runs, length, baseColor) {
+    const arr = new Array(Math.max(0, length)).fill(null);
+    for (const r of (runs || [])) {
+      const color = normalizeHexColor(r.color);
+      for (let i = Math.max(0, r.s | 0); i < Math.min(length, r.e | 0); i++) arr[i] = color;
+    }
+    const base = normalizeHexColor(baseColor);
+    if (base) for (let i = 0; i < arr.length; i++) if (arr[i] === base) arr[i] = null;
+    return arr;
+  }
+
+  function compressCharColors(arr, baseColor) {
+    const base = normalizeHexColor(baseColor);
+    const out = [];
+    let i = 0;
+    while (i < arr.length) {
+      const color = arr[i];
+      if (!color || color === base) { i++; continue; }
+      let j = i + 1;
+      while (j < arr.length && arr[j] === color) j++;
+      out.push({ s: i, e: j, color });
+      i = j;
+    }
+    return out;
+  }
+
+  function setTextRangeColor(obj, a, b, color) {
+    const text = String(obj.text || '');
+    const from = clamp(Math.round(a), 0, text.length);
+    const to = clamp(Math.round(b), 0, text.length);
+    if (to <= from) return false;
+    const arr = runsToCharColors(obj.runs, text.length, obj.color);
+    const next = normalizeHexColor(color);
+    for (let i = from; i < to; i++) arr[i] = next;
+    obj.runs = compressCharColors(arr, obj.color);
+    return true;
+  }
+
+  // 在编辑框里改字后，用「公共前缀 / 后缀」求改动区间，把已有颜色平移到新文字上。
+  function applyRunsForTextChange(obj, oldText, newText) {
+    if (!obj.runs || !obj.runs.length) return;
+    const oldLen = oldText.length, newLen = newText.length;
+    let p = 0;
+    while (p < oldLen && p < newLen && oldText[p] === newText[p]) p++;
+    let s = 0;
+    while (s < oldLen - p && s < newLen - p && oldText[oldLen - 1 - s] === newText[newLen - 1 - s]) s++;
+    const oldEnd = oldLen - s;
+    const newEnd = newLen - s;
+    const arr = runsToCharColors(obj.runs, oldLen, obj.color);
+    const insertColor = arr[p - 1] || arr[p] || null;
+    const inserted = new Array(Math.max(0, newEnd - p)).fill(insertColor);
+    const next = arr.slice(0, p).concat(inserted, arr.slice(oldEnd));
+    obj.runs = compressCharColors(next.slice(0, newLen), obj.color);
+  }
+
+  function deleteTextRange(obj, a, b) {
+    const text = String(obj.text || '');
+    const from = clamp(Math.round(a), 0, text.length);
+    const to = clamp(Math.round(b), 0, text.length);
+    if (to <= from) return false;
+    const nextText = text.slice(0, from) + text.slice(to);
+    // 删除位置是精确已知的，直接按字符下标裁剪颜色段，避免“公共前后缀”误判导致串色。
+    if (obj.runs && obj.runs.length) {
+      const arr = runsToCharColors(obj.runs, text.length, obj.color);
+      obj.runs = compressCharColors(arr.slice(0, from).concat(arr.slice(to)), obj.color);
+    }
+    obj.text = nextText;
+    obj.styleTouched = true;
+    if (obj.source) obj.replaced = true;
+    state.textRange = null;
+    measureTextObject(obj);
+    refreshSelectedText();
+    commitHistory();
+    markDirty();
+    toast(`已删除选中的 ${to - from} 个字`, 'success', 1600);
+    return true;
+  }
+
+  function setTextRange(objId, a, b) {
+    const obj = currentPageObject(objId);
+    if (!obj || !isRangeSelectable(obj)) {
+      state.textRange = null;
+      renderSelection();
+      return;
+    }
+    const from = clamp(Math.min(a, b), 0, obj.text.length);
+    const to = clamp(Math.max(a, b), 0, obj.text.length);
+    state.textRange = to > from ? { objId, a: from, b: to } : null;
+    renderSelection();
+    updateTextRangeUi(obj);
+  }
+
+  function clearTextRange() {
+    if (!state.textRange) return;
+    state.textRange = null;
+    renderSelection();
+    const obj = currentPageObject(state.selectedId);
+    if (obj) updateTextRangeUi(obj);
+  }
+
+  function updateTextRangeUi(obj) {
+    if (!dom.inspectorSub) return;
+    const r = state.textRange;
+    if (r && obj && r.objId === obj.id && r.b > r.a) {
+      dom.inspectorSub.textContent = `已选中 ${r.b - r.a} 个字 · 可直接改颜色，或按 Delete 删除`;
+    } else if (obj && obj.type === 'text') {
+      dom.inspectorSub.textContent = isRangeSelectable(obj)
+        ? '拖动选中部分文字 · Alt 拖动移动 · 双击整行编辑'
+        : '双击文字可重新编辑内容';
+    }
+  }
+
+  function activeTextRange(obj) {
+    if (!obj || obj.type !== 'text') return null;
+    if (state.editingId === obj.id && state.inlineEditor && state.inlineEditor.ta) {
+      const ta = state.inlineEditor.ta;
+      if (ta.selectionStart != null && ta.selectionEnd > ta.selectionStart) {
+        return { a: ta.selectionStart, b: ta.selectionEnd, editing: true };
+      }
+    }
+    const r = state.textRange;
+    if (r && r.objId === obj.id && r.b > r.a) return { a: r.a, b: r.b, editing: false };
+    return null;
+  }
+
+  function buildRichTextContent(obj) {
+    const frag = document.createDocumentFragment();
+    const m = textLayoutMetrics(obj);
+    const runs = obj.runs || [];
+    const base = normalizeHexColor(obj.color || '#1b1f27');
+    let offset = 0;
+    m.lines.forEach((line, li) => {
+      let pos = 0;
+      while (pos < line.length) {
+        const color = colorFromRuns(runs, offset + pos) || base;
+        let end = pos + 1;
+        while (end < line.length && (colorFromRuns(runs, offset + end) || base) === color) end++;
+        const span = document.createElement('span');
+        span.style.color = color;
+        span.textContent = line.slice(pos, end);
+        frag.appendChild(span);
+        pos = end;
+      }
+      if (li < m.lines.length - 1) frag.appendChild(document.createTextNode('\n'));
+      offset += line.length + 1;
+    });
+    return frag;
+  }
+
+  function textLineSegments(obj, lineIndex, line) {
+    const base = normalizeHexColor(obj.color || '#1b1f27');
+    const runs = obj.runs || [];
+    if (!runs.length) return [{ text: line, color: base }];
+    const lines = textDisplayLines(obj);
+    let offset = 0;
+    for (let i = 0; i < lineIndex; i++) offset += String(lines[i] || '').length + 1;
+    const segs = [];
+    let pos = 0;
+    while (pos < line.length) {
+      const color = colorFromRuns(runs, offset + pos) || base;
+      let end = pos + 1;
+      while (end < line.length && (colorFromRuns(runs, offset + end) || base) === color) end++;
+      segs.push({ text: line.slice(pos, end), color });
+      pos = end;
+    }
+    return segs.length ? segs : [{ text: line, color: base }];
+  }
+
+  function beginTextRangeSelection(e, obj) {
+    state.textRange = null;
+    const startX = e.clientX, startY = e.clientY;
+    const p = pagePointFromEvent(e);
+    const anchor = charIndexFromPoint(obj, p.x, p.y);
+    let moved = false;
+    let last = anchor;
+    const onMove = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 3) return;
+      moved = true;
+      const pp = pagePointFromEvent(ev);
+      const idx = charIndexFromPoint(obj, pp.x, pp.y);
+      last = idx;
+      setTextRange(obj.id, anchor, idx);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      document.body.classList.remove('is-selecting-text');
+      updateSelectionUi(obj);
+      const r = state.textRange;
+      if (r && r.objId === obj.id && r.b > r.a) {
+        toast(`已选中 ${r.b - r.a} 个字：可直接改颜色，或按 Delete 删除`, 'info', 2400);
+      } else if (!moved && state.tool === 'editText') {
+        // 「改文字」工具下，单击仍然是直接编辑；只有拖动才是选字。
+        startEditingText(obj.id, { isNew: false });
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+    document.body.classList.add('is-selecting-text');
+    selectObject(obj.id);
+  }
+
+  async function startSourceLineSelection(e, line) {
+    const startX = e.clientX, startY = e.clientY;
+    let obj = null;
+    let moved = false;
+    let released = false;
+    let anchorIndex = 0;
+    let lastPoint = { x: startX, y: startY };
+    const applyRange = (clientX, clientY) => {
+      if (!obj) return;
+      const pp = pagePointFromEvent({ clientX, clientY });
+      setTextRange(obj.id, anchorIndex, charIndexFromPoint(obj, pp.x, pp.y));
+    };
+    const onMove = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 3) return;
+      moved = true;
+      lastPoint = { x: ev.clientX, y: ev.clientY };
+      applyRange(ev.clientX, ev.clientY);
+    };
+    const onUp = () => {
+      released = true;
+      window.removeEventListener('pointermove', onMove);
+      document.body.classList.remove('is-selecting-text');
+      if (obj) {
+        updateSelectionUi(obj);
+        const r = state.textRange;
+        if (r && r.objId === obj.id && r.b > r.a) {
+          toast(`已选中 ${r.b - r.a} 个字：可直接改颜色，或按 Delete 删除`, 'info', 2400);
+        } else if (!moved && state.tool === 'editText') {
+          startEditingText(obj.id, { isNew: false });
+        }
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+    document.body.classList.add('is-selecting-text');
+    obj = await buildSourceTextObject(line);
+    if (!obj) {
+      window.removeEventListener('pointermove', onMove);
+      document.body.classList.remove('is-selecting-text');
+      return;
+    }
+    const startPoint = pagePointFromEvent({ clientX: startX, clientY: startY });
+    anchorIndex = charIndexFromPoint(obj, startPoint.x, startPoint.y);
+    // 如果用户在对象尚未创建完时就完成了拖动，这里补上选区。
+    if (moved) applyRange(lastPoint.x, lastPoint.y);
+    if (released) {
+      window.removeEventListener('pointermove', onMove);
+      updateSelectionUi(obj);
+      if (!moved && state.tool === 'editText') startEditingText(obj.id, { isNew: false });
+    }
+  }
+
   /* ────────────────────────────  Object geometry  ──────────────────────────── */
   function contentBox(obj) {
     return { x: obj.x, y: obj.y, w: Math.max(1, obj.w), h: Math.max(1, obj.h) };
@@ -3564,6 +3960,10 @@ const ICON_PATHS = {
 
     if (obj.type === 'text') {
       node.classList.add('obj-text');
+      if (isRangeSelectable(obj)) {
+        node.classList.add('is-text-range');
+        node.title = '拖动可选中部分文字，双击编辑整行';
+      }
       if (obj.source && obj.cover && obj.bgEnabled) {
         const cover = document.createElement('div');
         cover.className = 'source-cover';
@@ -3590,7 +3990,11 @@ const ICON_PATHS = {
       content.style.lineHeight = String(obj.lineHeight || 1.18);
       content.style.textAlign = obj.align || 'left';
       content.style.opacity = String(obj.opacity === undefined ? 1 : obj.opacity);
-      content.textContent = textDisplayLines(obj).join('\n');
+      if (obj.runs && obj.runs.length) {
+        content.appendChild(buildRichTextContent(obj));
+      } else {
+        content.textContent = textDisplayLines(obj).join('\n');
+      }
       node.appendChild(content);
     } else if (obj.type === 'image') {
       node.classList.add('obj-image-wrap');
@@ -3651,6 +4055,13 @@ const ICON_PATHS = {
       if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
+      // 原 PDF 的单行文字：拖动 = 选中其中一部分字；按住 Alt 拖动才移动整个文字对象。
+      if (obj.type === 'text' && isRangeSelectable(obj)
+        && (state.tool === 'select' || state.tool === 'editText')
+        && !e.altKey) {
+        beginTextRangeSelection(e, obj);
+        return;
+      }
       startObjectDrag(e, obj.id);
     });
     if (obj.type === 'text') {
@@ -3685,12 +4096,37 @@ const ICON_PATHS = {
 
   /* ────────────────────────────  Selection  ──────────────────────────── */
   function renderSelection() {
-    dom.selectionLayer.querySelectorAll('.sel-box').forEach((n) => n.remove());
+    dom.selectionLayer.querySelectorAll('.sel-box,.text-sel,.text-sel-tag').forEach((n) => n.remove());
     if (state.editingId) return;
     const obj = currentPageObject(state.selectedId);
     if (!obj) return;
     const scale = state.scale;
     const box = selectionBox(obj);
+    const range = state.textRange && state.textRange.objId === obj.id && state.textRange.b > state.textRange.a
+      ? state.textRange : null;
+    if (range) {
+      const rects = rangeRects(obj, range.a, range.b);
+      rects.forEach((r) => {
+        const hi = document.createElement('div');
+        hi.className = 'text-sel';
+        hi.style.left = `${r.x * scale}px`;
+        hi.style.top = `${r.y * scale}px`;
+        hi.style.width = `${Math.max(1, r.w) * scale}px`;
+        hi.style.height = `${Math.max(1, r.h) * scale}px`;
+        dom.selectionLayer.appendChild(hi);
+      });
+      const first = rects[0];
+      if (first) {
+        const tag = document.createElement('span');
+        tag.className = 'text-sel-tag';
+        tag.textContent = `已选 ${range.b - range.a} 字`;
+        tag.style.left = `${first.x * scale}px`;
+        tag.style.top = `${first.y * scale}px`;
+        dom.selectionLayer.appendChild(tag);
+      }
+      dom.selectionPos.textContent = `${Math.round(obj.x)}, ${Math.round(obj.y)}`;
+      return;
+    }
     const frame = document.createElement('div');
     frame.className = 'sel-box';
     frame.style.left = `${box.x * scale}px`;
@@ -3722,6 +4158,7 @@ const ICON_PATHS = {
 
   function selectObject(id) {
     if (!id) return;
+    if (state.selectedId !== id) state.textRange = null;
     if (state.selectedId && state.selectedId !== id && state.editingId) finishEditing();
     flushHistory();
     state.selectedId = id;
@@ -3734,6 +4171,7 @@ const ICON_PATHS = {
 
   function clearSelection() {
     state.selectedId = null;
+    state.textRange = null;
     renderSelection();
     updateDocPanel();
     dom.selectionPanel.hidden = true;
@@ -3762,6 +4200,7 @@ const ICON_PATHS = {
     dom.whiteoutProps.hidden = obj.type !== 'whiteout';
     dom.propFooterText.textContent = obj.source ? '这是原 PDF 中的文字，修改时会覆盖重绘' : '所有修改都保存在当前浏览器会话中';
     syncInspector(obj);
+    updateTextRangeUi(obj);
   }
 
   function syncInspector(obj) {
@@ -3774,8 +4213,12 @@ const ICON_PATHS = {
       dom.propItalic.classList.toggle('is-active', !!obj.italic);
       dom.propUnderline.classList.toggle('is-active', !!obj.underline);
       setAlignButtons(obj.align || 'left');
-      dom.propColor.value = obj.color || '#1b1f27';
-      setSwatchActive(dom.textSwatches, obj.color || '#1b1f27');
+      // 有选区时颜色控件显示“选中文字”的颜色，避免改色过程中被整行底色覆盖。
+      const selRange = state.textRange && state.textRange.objId === obj.id && state.textRange.b > state.textRange.a
+        ? state.textRange : null;
+      const shownColor = (selRange && colorFromRuns(obj.runs, selRange.a)) || obj.color || '#1b1f27';
+      dom.propColor.value = shownColor;
+      setSwatchActive(dom.textSwatches, shownColor);
       dom.propBgEnabled.checked = obj.bgEnabled !== false;
       dom.bgColorRow.hidden = obj.bgEnabled === false;
       dom.propBgColor.value = obj.bgColor || '#ffffff';
@@ -3997,6 +4440,7 @@ const ICON_PATHS = {
     flushHistory();
     state.editingId = id;
     state.selectedId = id;
+    state.textRange = null;
     renderObjectLayer();
     renderSelection();
     updateSelectionUi(obj);
@@ -4032,7 +4476,9 @@ const ICON_PATHS = {
     dom.selectionLayer.append(ta, hint);
     state.inlineEditor = { ta, coverEl, hint, obj };
     ta.addEventListener('input', () => {
+      const oldText = String(obj.text || '');
       obj.text = ta.value;
+      applyRunsForTextChange(obj, oldText, obj.text);
       if (obj.source) {
         obj.replaced = obj.text !== obj.originalText || obj.styleTouched;
       }
@@ -4114,7 +4560,10 @@ const ICON_PATHS = {
     if (!ed) return;
     const { ta, obj } = ed;
     // Read the latest value even if an input event was missed.
+    const prevText = String(obj.text || '');
     obj.text = ta.value;
+    if (obj.text !== prevText) applyRunsForTextChange(obj, prevText, obj.text);
+    state.textRange = null;
     const hasText = String(obj.text).trim().length > 0;
     let removed = false;
     if (!hasText) {
@@ -4432,9 +4881,12 @@ const ICON_PATHS = {
     dom.propText.addEventListener('input', () => {
       const obj = currentPageObject(state.selectedId);
       if (!obj || obj.type !== 'text') return;
+      const oldText = String(obj.text || '');
       obj.text = dom.propText.value;
+      applyRunsForTextChange(obj, oldText, obj.text);
       obj.styleTouched = true;
       if (obj.source) obj.replaced = true;
+      state.textRange = null;
       measureTextObject(obj);
       if (state.editingId === obj.id) { state.inlineEditor.ta.value = obj.text; syncInlineEditor(); }
       renderObjectLayer(); renderSelection();
@@ -4586,8 +5038,34 @@ const ICON_PATHS = {
     $$('.swatch', container).forEach((s) => s.classList.toggle('is-active', s.dataset.color.toLowerCase() === String(color).toLowerCase()));
   }
   function setTextColor(color) {
-    withSelectedText((obj) => {
-      obj.color = color;
+    const obj = currentPageObject(state.selectedId);
+    if (obj && obj.type === 'text' && isRangeSelectable(obj)) {
+      const range = activeTextRange(obj);
+      if (range) {
+        // 有选区（页面拖选或编辑框内选择）时，只给选中的字上色。
+        if (setTextRangeColor(obj, range.a, range.b, color)) {
+          obj.styleTouched = true;
+          if (obj.source) obj.replaced = true;
+          dom.propColor.value = color;
+          setSwatchActive(dom.textSwatches, color);
+          if (state.editingId === obj.id) {
+            // 原生 textarea 不能逐字上色，完成编辑后即可看到分段颜色。
+            queueHistoryCommit();
+            markDirty();
+            return;
+          }
+          refreshSelectedText();
+          updateTextRangeUi(obj);
+          queueHistoryCommit();
+          markDirty();
+          return;
+        }
+      }
+    }
+    withSelectedText((obj2) => {
+      obj2.color = color;
+      // 整行改色时清除之前的局部颜色，避免出现“改了整行但某几个字不变”的困惑。
+      obj2.runs = [];
       dom.propColor.value = color;
       setSwatchActive(dom.textSwatches, color);
     });
@@ -4649,6 +5127,7 @@ const ICON_PATHS = {
     removeObjectSilently(obj.id);
     clearSelection();
     renderObjectLayer();
+    renderTextHits();
     commitHistory();
     markDirty();
     toast('已恢复原文字。', 'success', 2000);
@@ -4681,6 +5160,7 @@ const ICON_PATHS = {
     removeObjectSilently(obj.id);
     clearSelection();
     renderObjectLayer();
+    renderTextHits();
     commitHistory(); markDirty();
     toast('已删除所选对象');
   }
@@ -5176,11 +5656,20 @@ const ICON_PATHS = {
       if (mod && lower === 'o') { e.preventDefault(); dom.fileInput.click(); return; }
       if (mod && lower === 'd') { e.preventDefault(); duplicateSelected(); return; }
       if (key === 'Delete' || key === 'Backspace') {
+        // 选中了部分文字时，先按“删除选中字符”处理，而不是删掉整个文字对象。
+        const obj = currentPageObject(state.selectedId);
+        const range = obj && state.textRange && state.textRange.objId === obj.id ? state.textRange : null;
+        if (obj && range && range.b > range.a && !state.editingId && isRangeSelectable(obj)) {
+          e.preventDefault();
+          deleteTextRange(obj, range.a, range.b);
+          return;
+        }
         if (state.selectedId) { e.preventDefault(); deleteSelected(); }
         return;
       }
       if (key === 'Escape') {
         if (!dom.shapeFlyout.hidden) { dom.shapeFlyout.hidden = true; return; }
+        if (state.textRange) { clearTextRange(); return; }
         if (state.editingId) { finishEditing(); return; }
         if (state.selectedId) { clearSelection(); return; }
         return;
@@ -5188,6 +5677,7 @@ const ICON_PATHS = {
       if (key === 'PageUp') { e.preventDefault(); goToPage(state.pageIndex - 1); return; }
       if (key === 'PageDown') { e.preventDefault(); goToPage(state.pageIndex + 1); return; }
       if (state.selectedId && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
+        if (state.textRange) { e.preventDefault(); return; } // 选字状态下方向键不移动整个对象
         const obj = currentPageObject(state.selectedId);
         if (obj) {
           e.preventDefault();
@@ -5955,7 +6445,6 @@ const ICON_PATHS = {
         font = null;
       }
     }
-    const color = pdfColor(obj.color || '#1b1f27');
     const opacity = obj.opacity === undefined ? 1 : obj.opacity;
     const lineHeight = obj.fontSize * (obj.lineHeight || 1.18);
     if (!font) {
@@ -5971,28 +6460,35 @@ const ICON_PATHS = {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (!line) continue;
+      const segments = textLineSegments(obj, i, line);
       const width = font.widthOfTextAtSize(line, obj.fontSize);
       let x = obj.x;
       if (obj.align === 'center') x = obj.x + (obj.w - width) / 2;
       else if (obj.align === 'right') x = obj.x + obj.w - width;
       const baselineY = obj.y + i * lineHeight + (lineHeight - obj.fontSize) / 2 + obj.fontSize * 0.79;
       const pdfY = coord.top - baselineY;
-      page.drawText(line, {
-        x: coord.x0 + x,
-        y: pdfY,
-        size: obj.fontSize,
-        font,
-        color,
-        opacity
-      });
-      if (obj.underline) {
-        page.drawLine({
-          start: { x: coord.x0 + x, y: pdfY - obj.fontSize * 0.11 },
-          end: { x: coord.x0 + x + width, y: pdfY - obj.fontSize * 0.11 },
-          thickness: Math.max(0.4, obj.fontSize * 0.055),
-          color,
+      // 逐段绘制：每段可能是不同颜色，段与段首尾相接，保持整行排版不变。
+      for (const seg of segments) {
+        if (!seg.text) continue;
+        const segW = font.widthOfTextAtSize(seg.text, obj.fontSize);
+        page.drawText(seg.text, {
+          x: coord.x0 + x,
+          y: pdfY,
+          size: obj.fontSize,
+          font,
+          color: pdfColor(seg.color || '#1b1f27'),
           opacity
         });
+        if (obj.underline) {
+          page.drawLine({
+            start: { x: coord.x0 + x, y: pdfY - obj.fontSize * 0.11 },
+            end: { x: coord.x0 + x + segW, y: pdfY - obj.fontSize * 0.11 },
+            thickness: Math.max(0.4, obj.fontSize * 0.055),
+            color: pdfColor(seg.color || '#1b1f27'),
+            opacity
+          });
+        }
+        x += segW;
       }
     }
   }
@@ -6015,23 +6511,26 @@ const ICON_PATHS = {
     const ctx = canvas.getContext('2d');
     ctx.scale(s, s);
     ctx.font = fontCss(obj);
-    ctx.fillStyle = obj.color || '#1b1f27';
     ctx.textBaseline = 'alphabetic';
     const align = obj.align || 'left';
-    ctx.textAlign = align;
-    const x = align === 'center' ? obj.w / 2 : align === 'right' ? obj.w : 0;
+    ctx.textAlign = 'left';
     const lineHeight = obj.fontSize * (obj.lineHeight || 1.18);
     const lines = textDisplayLines(obj);
     for (let i = 0; i < lines.length; i++) {
       if (!lines[i]) continue;
       const baseline = i * lineHeight + (lineHeight - obj.fontSize) / 2 + obj.fontSize * 0.79;
-      ctx.fillText(lines[i], x, baseline);
-      if (obj.underline) {
-        const w = ctx.measureText(lines[i]).width;
-        let ux = x;
-        if (align === 'center') ux = x - w / 2;
-        else if (align === 'right') ux = x - w;
-        ctx.fillRect(ux, baseline + obj.fontSize * 0.11, w, Math.max(0.4, obj.fontSize * 0.055));
+      const totalW = ctx.measureText(lines[i]).width;
+      let x = 0;
+      if (align === 'center') x = (obj.w - totalW) / 2;
+      else if (align === 'right') x = obj.w - totalW;
+      // 按颜色分段绘制，保持与原文字相同的字符排布。
+      for (const seg of textLineSegments(obj, i, lines[i])) {
+        if (!seg.text) continue;
+        const segW = ctx.measureText(seg.text).width;
+        ctx.fillStyle = seg.color || obj.color || '#1b1f27';
+        ctx.fillText(seg.text, x, baseline);
+        if (obj.underline) ctx.fillRect(x, baseline + obj.fontSize * 0.11, segW, Math.max(0.4, obj.fontSize * 0.055));
+        x += segW;
       }
     }
     return canvas;
