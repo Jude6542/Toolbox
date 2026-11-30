@@ -1276,7 +1276,7 @@ kbd {
       <div class="drop-card" id="dropZone">
         <div class="drop-icon"><span data-icon="upload-cloud"></span></div>
         <div class="drop-copy">
-          <strong> PDF 随意拖入界面即可</strong>
+          <strong> PDF 拖入界面</strong>
           <span>或从电脑中选择文件 · 最大 100 MB</span>
         </div>
         <button class="btn btn-primary" id="openFileBtn" type="button">选择 PDF<span data-icon="arrow-up-right"></span></button>
@@ -2291,20 +2291,60 @@ const ICON_PATHS = {
   }
 
   /* ────────────────────────────  Landing & files  ──────────────────────────── */
+
+  // 页面级「松开以打开或插入文件」遮罩的共享状态。
+  // 落地页的拖拽卡片与整页拖拽是两套逻辑，但拖拽事件都会冒泡到 document，
+  // 因此必须共用一份状态，并在所有结束路径（drop / dragend / 离开窗口）上复位。
+  const fileDrag = { depth: 0 };
+
+  function hasFilePayload(dt) {
+    if (!dt) return false;
+    const types = Array.from(dt.types || []);
+    if (types.includes('Files')) return true;
+    if (dt.items && dt.items.length) {
+      return Array.from(dt.items).some((item) => item.kind === 'file');
+    }
+    return !!(dt.files && dt.files.length);
+  }
+
+  function isInDropZone(node) {
+    const el = node ? (node.nodeType === 1 ? node : node.parentElement) : null;
+    return !!(el && el.closest && el.closest('#dropZone'));
+  }
+
+  function resetFileDragState() {
+    fileDrag.depth = 0;
+    document.body.classList.remove('is-file-drag');
+  }
+
   function bindLanding() {
     dom.openFileBtn.addEventListener('click', () => dom.fileInput.click());
     dom.sampleBtn.addEventListener('click', () => loadSample());
     dom.landingHelpBtn.addEventListener('click', openHelp);
 
+    dom.dropZone.addEventListener('dragenter', (e) => {
+      // 只声明这里是有效放置区；不要阻止冒泡，让 document 的兜底逻辑自行判断。
+      e.preventDefault();
+    });
     dom.dropZone.addEventListener('dragover', (e) => {
+      if (!hasFilePayload(e.dataTransfer)) return;
       e.preventDefault(); e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       dom.dropZone.classList.add('is-drag');
     });
-    dom.dropZone.addEventListener('dragleave', () => dom.dropZone.classList.remove('is-drag'));
+    dom.dropZone.addEventListener('dragleave', (e) => {
+      // 指针只是在卡片内部移动时不要闪烁地取消高亮。
+      if (e.relatedTarget && dom.dropZone.contains(e.relatedTarget)) return;
+      dom.dropZone.classList.remove('is-drag');
+    });
     dom.dropZone.addEventListener('drop', (e) => {
       e.preventDefault(); e.stopPropagation();
       dom.dropZone.classList.remove('is-drag');
-      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      // 修复点：拖入卡片时 document 的 dragenter 可能已经打开了整页遮罩，
+      // 而这里的 stopPropagation 让 document 的 drop 清理逻辑永远收不到事件，
+      // 于是 body.is-file-drag 会残留，打开 PDF 后编辑器上便一直罩着虚线框。
+      resetFileDragState();
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) openPdfFile(file);
     });
 
@@ -2337,6 +2377,7 @@ const ICON_PATHS = {
   }
 
   async function goHome() {
+    resetFileDragState();
     if (!state.pdfDoc) { dom.landing.hidden = false; return; }
     if (state.dirty) {
       const ok = await showConfirm('返回首页？', '当前修改还没有导出，返回后将会丢失。', '仍然返回', true);
@@ -2419,6 +2460,8 @@ const ICON_PATHS = {
     dom.app.hidden = false;
     dom.landing.hidden = true;
     document.body.classList.add('is-editor');
+    // 进入编辑器前清掉拖拽遮罩状态，任何入口（拖拽 / 选择文件）都不会把遮罩带进编辑器。
+    resetFileDragState();
 
     const task = pdfjsLib.getDocument({
       data: workerCopy,
@@ -4923,34 +4966,57 @@ const ICON_PATHS = {
   }
 
   function bindGlobalDrops() {
-    let dragDepth = 0;
+    // 整页拖拽：显示「松开以打开或插入文件」遮罩，并在松手后打开文件。
+    // 关键约束：落地页拖拽卡片内部的事件交给卡片自己处理，整页逻辑必须完全忽略，
+    // 否则卡片会同时点亮编辑器的遮罩；另外任何 drop 都必须先复位状态再判断分支，
+    // 不能像旧代码那样先 return 再清理（这正是遮罩卡住的根因）。
     document.addEventListener('dragenter', (e) => {
-      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
-      dragDepth++;
+      if (!hasFilePayload(e.dataTransfer)) return;
+      if (isInDropZone(e.target)) return;
+      fileDrag.depth += 1;
       document.body.classList.add('is-file-drag');
       e.preventDefault();
     });
+
     document.addEventListener('dragover', (e) => {
-      if (!e.dataTransfer) return;
-      if (Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault();
-    });
-    document.addEventListener('dragleave', () => {
-      dragDepth = Math.max(0, dragDepth - 1);
-      if (!dragDepth) document.body.classList.remove('is-file-drag');
-    });
-    document.addEventListener('drop', async (e) => {
-      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
-      if (e.target.closest('#dropZone')) return;
+      if (!hasFilePayload(e.dataTransfer)) return;
+      if (isInDropZone(e.target)) return;
       e.preventDefault();
-      dragDepth = 0;
-      document.body.classList.remove('is-file-drag');
-      const file = e.dataTransfer.files[0];
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+
+    document.addEventListener('dragleave', (e) => {
+      if (isInDropZone(e.target)) return;
+      if (e.relatedTarget) {
+        fileDrag.depth = Math.max(0, fileDrag.depth - 1);
+        if (fileDrag.depth) return;
+      }
+      // relatedTarget 为空 = 拖拽离开整个窗口，直接复位。
+      resetFileDragState();
+    });
+
+    document.addEventListener('drop', async (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      // 先无条件复位，避免任何提前 return 留下遮罩。
+      resetFileDragState();
+      if (!files || !files.length) return;
+      if (isInDropZone(e.target)) return; // 已由落地页卡片的 drop 处理器接管
+      e.preventDefault();
+      const file = files[0];
       if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
         openPdfFile(file);
       } else if (file.type.startsWith('image/') && state.pdfDoc) {
         await handleObjectImageFile(file);
+      } else if (!state.pdfDoc) {
+        toast('请拖入 PDF 文件（.pdf）', 'warn');
+      } else {
+        toast('这里只支持 PDF 或图片文件', 'warn');
       }
     });
+
+    // 兜底：拖拽被取消、指针离开窗口或窗口失焦时，遮罩不应该残留。
+    window.addEventListener('dragend', resetFileDragState);
+    window.addEventListener('blur', resetFileDragState);
   }
 
   /* ────────────────────────────  Images  ──────────────────────────── */
