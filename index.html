@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>那年樱花开了</title>
+<title>JUST LOVE</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;600;700&display=swap">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -44,6 +44,7 @@
   .content {
     position: relative;
     z-index: 3;
+    width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -59,7 +60,7 @@
     font-size: clamp(13px, 1.6vw, 17px);
     font-weight: 300;
     letter-spacing: 0.55em;
-    text-indent: 0.55em;
+    padding-left: 0.55em;
     color: rgba(255, 235, 240, 0.85);
     margin-bottom: 3.2vh;
     opacity: 0;
@@ -69,12 +70,14 @@
   .poem {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 2.2vh;
   }
 
   .line {
     font-weight: 400;
     letter-spacing: 0.12em;
+    padding-left: 0.12em;
     opacity: 0;
     animation: fadeUp 1.4s ease forwards;
   }
@@ -110,10 +113,21 @@
     font-size: clamp(12px, 1.5vw, 15px);
     font-weight: 300;
     letter-spacing: 0.35em;
-    text-indent: 0.35em;
+    padding-left: 0.35em;
     color: rgba(255, 235, 240, 0.7);
     opacity: 0;
     animation: fadeUp 1.2s ease 3.8s forwards;
+  }
+
+  .signature {
+    margin-top: 1.2vh;
+    font-size: clamp(12px, 1.45vw, 15px);
+    font-weight: 300;
+    letter-spacing: 0.22em;
+    padding-left: 0.22em;
+    color: rgba(255, 235, 240, 0.78);
+    opacity: 0;
+    animation: fadeUp 1.2s ease 4.2s forwards;
   }
 
   @keyframes fadeUp {
@@ -166,7 +180,7 @@
   <div class="petals" id="petals"></div>
 
   <main class="content">
-    <p class="kicker">写 给 你</p>
+    <p class="kicker">写给你</p>
     <div class="poem">
       <p class="line l1">我喜欢你，</p>
       <p class="line l2">不是因为风，也不是因为雨，</p>
@@ -174,6 +188,7 @@
     </div>
     <div class="divider"></div>
     <p class="footnote">富士山下 · 樱花正落</p>
+    <p class="signature">Jude</p>
   </main>
 
 <script>
@@ -200,3 +215,4 @@
 
 </body>
 </html>
+```[cite: 2]
