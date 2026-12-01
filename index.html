@@ -56,6 +56,7 @@
     text-shadow: 0 2px 18px rgba(60, 30, 50, 0.55);
   }
 
+  /* 等待 2.5s 后才开始出现 */
   .kicker {
     font-size: clamp(13px, 1.6vw, 17px);
     font-weight: 300;
@@ -64,7 +65,7 @@
     color: rgba(255, 235, 240, 0.85);
     margin-bottom: 3.2vh;
     opacity: 0;
-    animation: fadeUp 1.2s ease 0.4s forwards;
+    animation: fadeUp 1.6s ease 2.5s forwards;
   }
 
   .poem {
@@ -79,35 +80,42 @@
     letter-spacing: 0.12em;
     padding-left: 0.12em;
     opacity: 0;
-    animation: fadeUp 1.4s ease forwards;
+    animation: fadeUp 1.8s ease forwards;
   }
 
   .line.l1 {
     font-size: clamp(26px, 4.2vw, 44px);
     font-weight: 600;
-    animation-delay: 0.9s;
+    animation-delay: 5.2s;
   }
   .line.l2 {
     font-size: clamp(18px, 2.6vw, 28px);
     font-weight: 300;
     color: rgba(255, 242, 246, 0.92);
-    animation-delay: 1.7s;
+    animation-delay: 8.0s;
   }
   .line.l3 {
     font-size: clamp(20px, 3vw, 32px);
     font-weight: 600;
-    animation-delay: 2.5s;
+    animation-delay: 11.5s;
+  }
+  .line.l4 {
+    font-size: clamp(26px, 4.2vw, 44px);
+    font-weight: 600;
+    animation-delay: 14.2s;
   }
 
+  /* 横线：更晚开始 + 更慢渐显 */
   .divider {
     width: 64px;
     height: 1px;
     margin-top: 4vh;
     background: linear-gradient(90deg, transparent, rgba(255, 220, 228, 0.9), transparent);
     opacity: 0;
-    animation: fadeUp 1.2s ease 3.3s forwards;
+    animation: fadeUp 2.4s ease 17.5s forwards;
   }
 
+  /* 富士山下 · 樱花正落：更晚开始 + 更慢渐显 */
   .footnote {
     margin-top: 2vh;
     font-size: clamp(12px, 1.5vw, 15px);
@@ -116,9 +124,10 @@
     padding-left: 0.35em;
     color: rgba(255, 235, 240, 0.7);
     opacity: 0;
-    animation: fadeUp 1.2s ease 3.8s forwards;
+    animation: fadeUp 2.6s ease 19.5s forwards;
   }
 
+  /* Jude：进一步推迟 + 更慢渐显 */
   .signature {
     margin-top: 1.2vh;
     font-size: clamp(12px, 1.45vw, 15px);
@@ -127,7 +136,7 @@
     padding-left: 0.22em;
     color: rgba(255, 235, 240, 0.78);
     opacity: 0;
-    animation: fadeUp 1.2s ease 4.2s forwards;
+    animation: fadeUp 2.6s ease 22.5s forwards;
   }
 
   @keyframes fadeUp {
@@ -184,7 +193,8 @@
     <div class="poem">
       <p class="line l1">我喜欢你</p>
       <p class="line l2">不是因为风，也不是因为雨</p>
-      <p class="line l3">而是因为你就是你</p>
+      <p class="line l3">而是因为</p>
+      <p class="line l4">你就是你</p>
     </div>
     <div class="divider"></div>
     <p class="footnote">富士山下 · 樱花正落</p>
@@ -215,4 +225,3 @@
 
 </body>
 </html>
-```[cite: 2]
