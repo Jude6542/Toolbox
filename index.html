@@ -7,47 +7,13 @@
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;600;700&display=swap">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
     font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
     background: #1a1420;
-  }
-
-  /* 等待页面样式 */
-  .wait-page {
-    position: relative;
-    z-index: 10;
-    width: 100%;
-    height: 100%;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    color:#fff;
-    text-align:center;
-    padding:20px;
-  }
-  .wait-title{
-    font-size: clamp(20px,3vw,30px);
-    font-weight:300;
-    letter-spacing:0.2em;
-    margin-bottom:4vh;
-    opacity:0.85;
-  }
-  .countdown-text{
-    font-size: clamp(28px,5vw,52px);
-    font-weight:600;
-    letter-spacing:0.1em;
-    margin-bottom:3vh;
-    text-shadow:0 2px 16px rgba(0,0,0,0.45);
-  }
-  .wait-tip{
-    font-size: clamp(13px,1.6vw,17px);
-    font-weight:300;
-    letter-spacing:0.15em;
-    opacity:0.7;
   }
 
   /* ===== 背景图 ===== */
@@ -60,6 +26,7 @@
     object-position: center;
     z-index: 0;
   }
+
   /* ===== 柔化遮罩，保证文字可读 ===== */
   .overlay {
     position: fixed;
@@ -72,8 +39,9 @@
         rgba(30, 20, 36, 0.05) 60%,
         rgba(30, 20, 36, 0.35) 100%);
   }
-  /* ===== 文案区 ===== */
-  .content {
+
+  /* ===== 视图通用容器 ===== */
+  .view {
     position: relative;
     z-index: 3;
     width: 100%;
@@ -81,12 +49,19 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding-top: 14vh;
+    justify-content: center;
+    padding: 0 6vw;
     text-align: center;
     color: #fff;
     text-shadow: 0 2px 18px rgba(60, 30, 50, 0.55);
   }
+
+  /* ===== 文案区（开放时段） ===== */
+  .content {
+    justify-content: flex-start;
+    padding-top: 14vh;
+  }
+
   /* 等待 2.5s 后才开始出现 */
   .kicker {
     font-size: clamp(13px, 1.6vw, 17px);
@@ -98,12 +73,14 @@
     opacity: 0;
     animation: fadeUp 1.6s ease 2.5s forwards;
   }
+
   .poem {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2.2vh;
   }
+
   .line {
     font-weight: 400;
     letter-spacing: 0.12em;
@@ -111,6 +88,7 @@
     opacity: 0;
     animation: fadeUp 1.8s ease forwards;
   }
+
   .line.l1 {
     font-size: clamp(26px, 4.2vw, 44px);
     font-weight: 600;
@@ -132,6 +110,7 @@
     font-weight: 600;
     animation-delay: 14.2s;
   }
+
   /* 横线：更晚开始 + 更慢渐显 */
   .divider {
     width: 64px;
@@ -141,6 +120,7 @@
     opacity: 0;
     animation: fadeUp 2.4s ease 17.5s forwards;
   }
+
   /* 富士山下 · 樱花正落：更晚开始 + 更慢渐显 */
   .footnote {
     margin-top: 2vh;
@@ -152,6 +132,7 @@
     opacity: 0;
     animation: fadeUp 2.6s ease 19.5s forwards;
   }
+
   /* Jude：进一步推迟 + 更慢渐显 */
   .signature {
     margin-top: 1.2vh;
@@ -163,10 +144,89 @@
     opacity: 0;
     animation: fadeUp 2.6s ease 22.5s forwards;
   }
+
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(22px); }
     to   { opacity: 1; transform: translateY(0); }
   }
+
+  /* ===== 等待时段视图（白天 08:00 – 20:00） ===== */
+  .wait-view {
+    gap: 3vh;
+  }
+
+  .wait-title {
+    font-size: clamp(20px, 3vw, 30px);
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    padding-left: 0.18em;
+    color: rgba(255, 240, 244, 0.95);
+  }
+
+  .wait-tip {
+    font-size: clamp(14px, 1.9vw, 18px);
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    color: rgba(255, 235, 240, 0.82);
+    line-height: 1.9;
+  }
+
+  .countdown {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 1.2vw;
+    margin-top: 1vh;
+  }
+
+  .cd-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1vh;
+    min-width: clamp(64px, 10vw, 110px);
+    padding: 2.2vh 2.4vw;
+    border: 1px solid rgba(255, 220, 228, 0.28);
+    border-radius: 16px;
+    background: rgba(40, 28, 48, 0.28);
+    backdrop-filter: blur(6px);
+  }
+
+  .cd-num {
+    font-size: clamp(28px, 4.6vw, 44px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+
+  .cd-label {
+    font-size: clamp(11px, 1.4vw, 14px);
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+    color: rgba(255, 235, 240, 0.72);
+  }
+
+  .cd-sep {
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 300;
+    color: rgba(255, 220, 228, 0.6);
+    transform: translateY(-1vh);
+  }
+
+  .wait-promise {
+    margin-top: 1.5vh;
+    font-size: clamp(12px, 1.5vw, 15px);
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    padding-left: 0.3em;
+    color: rgba(255, 235, 240, 0.65);
+  }
+
+  /* 视图显隐切换 */
+  .view[hidden] { display: none !important; }
+
   /* ===== 樱花花瓣 ===== */
   .petals {
     position: fixed;
@@ -175,6 +235,7 @@
     pointer-events: none;
     overflow: hidden;
   }
+
   .petal {
     position: absolute;
     top: -6%;
@@ -186,53 +247,136 @@
     animation-timing-function: linear, ease-in-out;
     animation-iteration-count: infinite, infinite;
   }
+
   @keyframes fall {
     0%   { transform: translateY(-6vh) rotate(0deg); opacity: 0; }
     10%  { opacity: 0.9; }
     90%  { opacity: 0.85; }
     100% { transform: translateY(108vh) rotate(680deg); opacity: 0; }
   }
+
   @keyframes sway {
     0%, 100% { margin-left: 0; }
     50%      { margin-left: 34px; }
   }
+
   @media (max-width: 600px) {
     .content { padding-top: 12vh; }
-  }
-
-  .hide{
-    display:none !important;
+    .countdown { gap: 2.5vw; }
   }
 </style>
 </head>
 <body>
+
   <img class="bg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YKdnbX4Jvoql0OxQJpJcivjQntb" alt="富士山下樱花">
   <div class="overlay"></div>
   <div class="petals" id="petals"></div>
 
-  <!-- 等待页面（非开放时段） -->
-  <div id="waitPage" class="wait-page">
-    <div class="wait-title">悄悄话要等晚上八点才肯说出口</div>
-    <div class="countdown-text" id="countdownBox">-- : -- : --</div>
-    <div class="wait-tip">樱花会一直落着，等你到八点</div>
-  </div>
-
-  <!-- 告白主页面（20:00‑08:00展示） -->
-  <main id="mainPage" class="content hide">
+  <!-- ===== 开放时段：原告白画面（20:00 – 次日 08:00） ===== -->
+  <main class="view content" id="love-view">
     <p class="kicker">写给你</p>
     <div class="poem">
-      <p class="line l1">我喜欢你</p>
-      <p class="line l2">不是因为风，也不是因为雨</p>
-      <p class="line l3">而是因为</p>
-      <p class="line l4">你就是你</p>
+      <p class="line l1">加班了那么久，是不是又偷懒了？？？</p>
+      <p class="line l2">我就知道，要不然为什么这么久还不下班？？？</p>
+      <p class="line l3">好吧，开个玩笑啦~~辛苦了~~我仅代表我，感谢你~</p>
+      <p class="line l4">感谢那个最最最可爱的你~~爱你哟~~哈哈~~</p>
     </div>
     <div class="divider"></div>
     <p class="footnote">富士山下 · 樱花正落</p>
     <p class="signature">Jude</p>
   </main>
 
+  <!-- ===== 等待时段：倒计时提示（08:00 – 20:00） ===== -->
+  <section class="view wait-view" id="wait-view" hidden>
+    <p class="wait-title">就知道你等不到晚上八点</p>
+    <p class="wait-tip">努力工作，不许摸鱼<br>距离晚上八点还有：</p>
+
+    <div class="countdown">
+      <div class="cd-block">
+        <span class="cd-num" id="cd-hours">00</span>
+        <span class="cd-label">小时</span>
+      </div>
+      <span class="cd-sep">:</span>
+      <div class="cd-block">
+        <span class="cd-num" id="cd-mins">00</span>
+        <span class="cd-label">分钟</span>
+      </div>
+      <span class="cd-sep">:</span>
+      <div class="cd-block">
+        <span class="cd-num" id="cd-secs">00</span>
+        <span class="cd-label">秒</span>
+      </div>
+    </div>
+
+    <p class="wait-promise">樱花会一直落着，等你到八点</p>
+  </section>
+
 <script>
-  // 生成飘落的樱花花瓣
+  /* ============================================================
+     时间门禁逻辑
+     - 开放时段：晚上 20:00 之后 ～ 次日早上 08:00 之前（含 20:00 整，08:00 整关闭）
+     - 关闭时段：早上 08:00 ～ 晚上 20:00，显示到今晚 20:00 的倒计时
+     ============================================================ */
+
+  var OPEN_EVENING = 20; // 晚上 20:00 开放
+  var OPEN_MORNING = 8;  // 次日早上 08:00 关闭
+
+  var loveView = document.getElementById('love-view');
+  var waitView = document.getElementById('wait-view');
+  var cdHours = document.getElementById('cd-hours');
+  var cdMins = document.getElementById('cd-mins');
+  var cdSecs = document.getElementById('cd-secs');
+
+  // 判断当前是否处于开放时段（20:00:00 ~ 次日 08:00:00）
+  function isOpenTime(now) {
+    var h = now.getHours();
+    // 20:00 整开放，08:00 整关闭；h >= 20 或 h < 8 即开放
+    if (h >= OPEN_EVENING || h < OPEN_MORNING) return true;
+    return false;
+  }
+
+  // 计算距离「今晚 20:00:00」的剩余时间（关闭时段使用）
+  function getCountdownToTonightEight(now) {
+    var target = new Date(now);
+    target.setHours(OPEN_EVENING, 0, 0, 0); // 当天 20:00:00
+    var diff = target.getTime() - now.getTime();
+    if (diff < 0) diff = 0;
+
+    var totalSec = Math.floor(diff / 1000);
+    var hours = Math.floor(totalSec / 3600);
+    var mins = Math.floor((totalSec % 3600) / 60);
+    var secs = totalSec % 60;
+    return { hours: hours, mins: mins, secs: secs };
+  }
+
+  // 数字补零
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // 根据当前时间切换视图并刷新倒计时
+  function render() {
+    var now = new Date();
+
+    if (isOpenTime(now)) {
+      // 开放时段：展示原告白画面
+      loveView.hidden = false;
+      waitView.hidden = true;
+    } else {
+      // 关闭时段：展示倒计时
+      loveView.hidden = true;
+      waitView.hidden = false;
+
+      var cd = getCountdownToTonightEight(now);
+      cdHours.textContent = pad(cd.hours);
+      cdMins.textContent = pad(cd.mins);
+      cdSecs.textContent = pad(cd.secs);
+    }
+  }
+
+  // 首次立即渲染一次，之后每秒刷新（保证倒计时走动、到点自动切换）
+  render();
+  setInterval(render, 1000);
+
+  /* ===== 生成飘落的樱花花瓣 ===== */
   (function () {
     var box = document.getElementById('petals');
     var count = 26;
@@ -251,54 +395,7 @@
       box.appendChild(p);
     }
   })();
-
-  const waitPage = document.getElementById('waitPage');
-  const mainPage = document.getElementById('mainPage');
-  const countdownBox = document.getElementById('countdownBox');
-
-  // 判断是否在允许时间段：20:00 ~ 次日08:00
-  function isAllowTime(){
-    const now = new Date();
-    const h = now.getHours();
-    // 20点之后 或者 小于8点，允许展示主画面
-    return h >= 20 || h < 8;
-  }
-
-  // 获取距离今天20点的毫秒数
-  function getDiffTo20Clock(){
-    const now = new Date();
-    const target = new Date();
-    target.setHours(20,0,0,0);
-    // 如果已经过了20点，则目标是明天20点
-    if(now > target){
-      target.setDate(target.getDate()+1);
-    }
-    return target.getTime() - now.getTime();
-  }
-
-  function formatMs(ms){
-    let totalSec = Math.floor(ms / 1000);
-    const h = String(Math.floor(totalSec / 3600)).padStart(2,'0');
-    totalSec %= 3600;
-    const m = String(Math.floor(totalSec / 60)).padStart(2,'0');
-    const s = String(totalSec % 60).padStart(2,'0');
-    return `${h} : ${m} : ${s}`;
-  }
-
-  function renderPage(){
-    if(isAllowTime()){
-      waitPage.classList.add('hide');
-      mainPage.classList.remove('hide');
-    }else{
-      waitPage.classList.remove('hide');
-      mainPage.classList.add('hide');
-      const diff = getDiffTo20Clock();
-      countdownBox.innerText = formatMs(diff);
-    }
-  }
-
-  renderPage();
-  setInterval(renderPage,1000);
 </script>
+
 </body>
 </html>
