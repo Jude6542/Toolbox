@@ -7,13 +7,47 @@
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;600;700&display=swap">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
     font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
     background: #1a1420;
+  }
+
+  /* 等待页面样式 */
+  .wait-page {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    text-align:center;
+    padding:20px;
+  }
+  .wait-title{
+    font-size: clamp(20px,3vw,30px);
+    font-weight:300;
+    letter-spacing:0.2em;
+    margin-bottom:4vh;
+    opacity:0.85;
+  }
+  .countdown-text{
+    font-size: clamp(28px,5vw,52px);
+    font-weight:600;
+    letter-spacing:0.1em;
+    margin-bottom:3vh;
+    text-shadow:0 2px 16px rgba(0,0,0,0.45);
+  }
+  .wait-tip{
+    font-size: clamp(13px,1.6vw,17px);
+    font-weight:300;
+    letter-spacing:0.15em;
+    opacity:0.7;
   }
 
   /* ===== 背景图 ===== */
@@ -26,7 +60,6 @@
     object-position: center;
     z-index: 0;
   }
-
   /* ===== 柔化遮罩，保证文字可读 ===== */
   .overlay {
     position: fixed;
@@ -39,7 +72,6 @@
         rgba(30, 20, 36, 0.05) 60%,
         rgba(30, 20, 36, 0.35) 100%);
   }
-
   /* ===== 文案区 ===== */
   .content {
     position: relative;
@@ -55,7 +87,6 @@
     color: #fff;
     text-shadow: 0 2px 18px rgba(60, 30, 50, 0.55);
   }
-
   /* 等待 2.5s 后才开始出现 */
   .kicker {
     font-size: clamp(13px, 1.6vw, 17px);
@@ -67,14 +98,12 @@
     opacity: 0;
     animation: fadeUp 1.6s ease 2.5s forwards;
   }
-
   .poem {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2.2vh;
   }
-
   .line {
     font-weight: 400;
     letter-spacing: 0.12em;
@@ -82,7 +111,6 @@
     opacity: 0;
     animation: fadeUp 1.8s ease forwards;
   }
-
   .line.l1 {
     font-size: clamp(26px, 4.2vw, 44px);
     font-weight: 600;
@@ -104,7 +132,6 @@
     font-weight: 600;
     animation-delay: 14.2s;
   }
-
   /* 横线：更晚开始 + 更慢渐显 */
   .divider {
     width: 64px;
@@ -114,7 +141,6 @@
     opacity: 0;
     animation: fadeUp 2.4s ease 17.5s forwards;
   }
-
   /* 富士山下 · 樱花正落：更晚开始 + 更慢渐显 */
   .footnote {
     margin-top: 2vh;
@@ -126,7 +152,6 @@
     opacity: 0;
     animation: fadeUp 2.6s ease 19.5s forwards;
   }
-
   /* Jude：进一步推迟 + 更慢渐显 */
   .signature {
     margin-top: 1.2vh;
@@ -138,12 +163,10 @@
     opacity: 0;
     animation: fadeUp 2.6s ease 22.5s forwards;
   }
-
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(22px); }
     to   { opacity: 1; transform: translateY(0); }
   }
-
   /* ===== 樱花花瓣 ===== */
   .petals {
     position: fixed;
@@ -152,7 +175,6 @@
     pointer-events: none;
     overflow: hidden;
   }
-
   .petal {
     position: absolute;
     top: -6%;
@@ -164,31 +186,39 @@
     animation-timing-function: linear, ease-in-out;
     animation-iteration-count: infinite, infinite;
   }
-
   @keyframes fall {
     0%   { transform: translateY(-6vh) rotate(0deg); opacity: 0; }
     10%  { opacity: 0.9; }
     90%  { opacity: 0.85; }
     100% { transform: translateY(108vh) rotate(680deg); opacity: 0; }
   }
-
   @keyframes sway {
     0%, 100% { margin-left: 0; }
     50%      { margin-left: 34px; }
   }
-
   @media (max-width: 600px) {
     .content { padding-top: 12vh; }
+  }
+
+  .hide{
+    display:none !important;
   }
 </style>
 </head>
 <body>
-
   <img class="bg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YKdnbX4Jvoql0OxQJpJcivjQntb" alt="富士山下樱花">
   <div class="overlay"></div>
   <div class="petals" id="petals"></div>
 
-  <main class="content">
+  <!-- 等待页面（非开放时段） -->
+  <div id="waitPage" class="wait-page">
+    <div class="wait-title">悄悄话要等晚上八点才肯说出口</div>
+    <div class="countdown-text" id="countdownBox">-- : -- : --</div>
+    <div class="wait-tip">樱花会一直落着，等你到八点</div>
+  </div>
+
+  <!-- 告白主页面（20:00‑08:00展示） -->
+  <main id="mainPage" class="content hide">
     <p class="kicker">写给你</p>
     <div class="poem">
       <p class="line l1">我喜欢你</p>
@@ -221,7 +251,54 @@
       box.appendChild(p);
     }
   })();
-</script>
 
+  const waitPage = document.getElementById('waitPage');
+  const mainPage = document.getElementById('mainPage');
+  const countdownBox = document.getElementById('countdownBox');
+
+  // 判断是否在允许时间段：20:00 ~ 次日08:00
+  function isAllowTime(){
+    const now = new Date();
+    const h = now.getHours();
+    // 20点之后 或者 小于8点，允许展示主画面
+    return h >= 20 || h < 8;
+  }
+
+  // 获取距离今天20点的毫秒数
+  function getDiffTo20Clock(){
+    const now = new Date();
+    const target = new Date();
+    target.setHours(20,0,0,0);
+    // 如果已经过了20点，则目标是明天20点
+    if(now > target){
+      target.setDate(target.getDate()+1);
+    }
+    return target.getTime() - now.getTime();
+  }
+
+  function formatMs(ms){
+    let totalSec = Math.floor(ms / 1000);
+    const h = String(Math.floor(totalSec / 3600)).padStart(2,'0');
+    totalSec %= 3600;
+    const m = String(Math.floor(totalSec / 60)).padStart(2,'0');
+    const s = String(totalSec % 60).padStart(2,'0');
+    return `${h} : ${m} : ${s}`;
+  }
+
+  function renderPage(){
+    if(isAllowTime()){
+      waitPage.classList.add('hide');
+      mainPage.classList.remove('hide');
+    }else{
+      waitPage.classList.remove('hide');
+      mainPage.classList.add('hide');
+      const diff = getDiffTo20Clock();
+      countdownBox.innerText = formatMs(diff);
+    }
+  }
+
+  renderPage();
+  setInterval(renderPage,1000);
+</script>
 </body>
 </html>
